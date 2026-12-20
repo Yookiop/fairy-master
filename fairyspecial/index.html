@@ -38,14 +38,58 @@
     .rank-tile-badge { position:absolute; left:2px; right:2px; top:2px; text-align:center; background:rgba(0,0,0,0.85); border:1px solid rgba(0,229,255,0.55); border-radius:4px; color:#00e5ff; font-weight:bold; font-size:12px; letter-spacing:1px; padding:1px 2px; line-height:1.15; font-family:Arial,sans-serif; }
     .rank-tile-badge.clickable { cursor:pointer; }
     .rank-tile-badge.clickable:hover { border-color:#f0c040; color:#fff; }
+
+    /* Chunk hover highlight and notes */
+    .chunk-highlight { position:absolute; box-sizing:border-box; pointer-events:none; display:none; }
+    #chunkHover { border:4px dashed rgba(255,255,255,0.55); background:rgba(255,255,255,0.05); z-index:1170; }
+    .note-layer { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:1230; }
+    .note-badge { position:absolute; color:#fff; pointer-events:none; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.85)); }
+    .note-badge svg { display:block; width:100%; height:100%; }
+    #notesBtn { position:absolute; left:0; top:10px; z-index:100000; width:39px; height:47px; padding:0; border:0; border-radius:8px; background:transparent; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75)); transition:background 0.15s, color 0.15s; }
+    #notesBtn:hover { background:rgba(255,255,255,0.08); }
+    #notesBtn.active { color:#00e5ff; background:rgba(0,229,255,0.16); }
+    #notesBtn svg { width:38px; height:47px; display:block; }
+    #notesPopup { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:100003; align-items:center; justify-content:center; }
+    .notes-panel { box-sizing:border-box; background:#151528; border:1px solid #00e5ff; border-radius:12px; padding:18px 20px; width:min(520px, 92vw); max-height:90vh; position:relative; box-shadow:0 12px 50px rgba(0,0,0,0.7); display:flex; flex-direction:column; gap:12px; font-family:system-ui,Segoe UI,Arial; }
+    .notes-title { margin:0 36px 0 0; color:#e8e8e8; font-size:26px; font-weight:bold; }
+    .notes-sub { color:#9aa0a6; font-size:13px; line-height:1.4; }
+    .notes-textarea { width:100%; box-sizing:border-box; min-height:170px; max-height:50vh; resize:vertical; padding:10px 12px; border:2px solid rgba(255,255,255,0.28); border-radius:8px; background:#0a0a12; color:#e8e8e8; font:14px/1.45 system-ui,Segoe UI,Arial; outline:none; user-select:text; -webkit-user-select:text; }
+    .notes-textarea:focus { border-color:#00e5ff; }
+    .notes-actions { display:flex; justify-content:flex-end; gap:10px; }
+    .notes-action { height:36px; padding:0 16px; border:2px solid rgba(255,255,255,0.45); border-radius:8px; background:rgba(30,30,30,0.85); color:#e8e8e8; font-size:14px; font-weight:bold; cursor:pointer; }
+    .notes-action:hover { filter:brightness(1.15); }
+    .notes-action.primary { border-color:#00e5ff; background:rgba(0,229,255,0.12); color:#00e5ff; }
+    .notes-close { position:absolute; top:10px; right:12px; width:36px; height:36px; border:none; border-radius:8px; background:rgba(255,255,255,0.08); color:#ccc; font-size:18px; font-weight:bold; cursor:pointer; }
+    .notes-close:hover { background:rgba(255,255,255,0.16); }
+    @media (max-width: 640px) {
+      #notesBtn { width:32px; height:40px; }
+      #notesBtn svg { width:28px; height:36px; }
+    }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute; width:0; height:0; overflow:hidden;" aria-hidden="true">
+    <symbol id="noteIcon" viewBox="0 0 38 47">
+      <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="miter" stroke-linecap="butt">
+        <path d="M2 2 H22 L36 15 V45 H2 Z"/>
+        <path d="M20 2 V13.5 H36"/>
+      </g>
+      <g fill="currentColor">
+        <rect x="8" y="16.5" width="8" height="2.4"/>
+        <rect x="8" y="21.5" width="23" height="2.4"/>
+        <rect x="8" y="26.5" width="23" height="2.4"/>
+        <rect x="8" y="31.5" width="23" height="2.4"/>
+        <rect x="8" y="36.5" width="23" height="2.4"/>
+      </g>
+    </symbol>
+  </svg>
 
   <div id="fullMap" style="display:block; overflow:hidden; border:1px solid #222; position:fixed; left:0; top:0; right:0; bottom:0; background:#000;">
     <div id="stitchedWrap" style="position:relative; display:block; transform-origin: 0 0;">
       <img id="stitchedImg" src="static/map_stitched.png" alt="Full map" draggable="false" style="display:block; image-rendering:auto;" />
       <canvas id="gridCanvas" style="position:absolute; left:0; top:0; pointer-events:none;"></canvas>
+      <div id="chunkHover" class="chunk-highlight"></div>
+      <div id="noteLayer" class="note-layer"></div>
     </div>
     <div id="zoomControls" style="position:absolute; top:10px; left:50%; transform:translateX(-50%); display:flex; flex-direction:row; gap:0; z-index:100000; align-items:stretch;">
       <button id="zoomOutBtn" title="Zoom out" style="width:48px;font-size:26px;font-weight:bold;border:2px solid rgba(255,255,255,0.45);border-right:0;border-radius:8px;background:rgba(30,30,30,0.85);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:background 0.15s;">&minus;</button>
@@ -63,6 +107,9 @@
       </button>
       <button id="undergroundBtn" style="width:155px;padding:0 16px;font-size:18px;font-weight:bold;border:2px solid rgba(255,255,255,0.45);border-radius:8px;background:rgba(30,30,30,0.85);color:#00e5ff;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;backdrop-filter:blur(4px);transition:background 0.15s;">Show hidden fairy rings</button>
     </div>
+    <button id="notesBtn" type="button" title="Chunk notes: click a chunk to add or edit notes" aria-label="Chunk notes" aria-pressed="false">
+      <svg viewBox="0 0 38 47" aria-hidden="true"><use href="#noteIcon"></use></svg>
+    </button>
     <!-- Chunk-identify info button, top-right corner, separate from the toolbar -->
     <button id="identifyBtn" title="Toggle chunk IDs. Click a chunk ID to make it the map's centre when opening." style="position:fixed; top:10px; right:10px; width:34px; height:34px; z-index:100000; border:2px solid rgba(255,255,255,0.45); border-radius:50%; background:rgba(30,30,30,0.85); color:#e8e8e8; font-size:17px; font-weight:bold; font-style:italic; font-family:Georgia,serif; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); transition:background 0.15s;">i</button>
   </div>
@@ -108,6 +155,20 @@
         <button id="alignCenterBtn" title="Center the fairy ring in the image" style="height:40px;padding:0 12px;font-size:13px;font-weight:bold;border:none;border-radius:8px;background:rgba(74,158,255,0.25);color:#9fc6ff;cursor:pointer;">Center on ring</button>
       </div>
       <div id="alignViewport" style="width:100%; aspect-ratio:1/1; border:2px solid #4a9eff; border-radius:10px; overflow:hidden; background:#0a0a12; cursor:grab; touch-action:none;"></div>
+    </div>
+  </div>
+
+  <!-- Chunk notes popup -->
+  <div id="notesPopup" aria-hidden="true">
+    <div class="notes-panel" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
+      <button id="notesPopupClose" type="button" class="notes-close" title="Close" aria-label="Close notes">&#10005;</button>
+      <h2 id="notesTitle" class="notes-title">Chunk notes</h2>
+      <div id="notesChunkLabel" class="notes-sub"></div>
+      <textarea id="notesTextarea" class="notes-textarea" rows="8" spellcheck="false" placeholder="One note per line, e.g.&#10;- note 1&#10;- note 2"></textarea>
+      <div class="notes-actions">
+        <button id="notesCancelBtn" type="button" class="notes-action">Cancel</button>
+        <button id="notesSaveBtn" type="button" class="notes-action primary">Save notes</button>
+      </div>
     </div>
   </div>
 
@@ -512,12 +573,16 @@
     // Identify button - toggles chunk ID overlay
     let identifyMode = false;
     const identifyBtn = document.getElementById('identifyBtn');
-    identifyBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      identifyMode = !identifyMode;
+    function setIdentifyMode(on) {
+      identifyMode = !!on;
       identifyBtn.style.color = identifyMode ? '#fff' : '#888';
       identifyBtn.style.background = identifyMode ? 'rgba(74,158,255,0.5)' : 'rgba(30,30,30,0.85)';
       drawChunkIds();
+    }
+    identifyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!identifyMode && notesMode) setNotesMode(false);
+      setIdentifyMode(!identifyMode);
     });
 
     function drawChunkIds() {
@@ -599,6 +664,7 @@
     fullMap.addEventListener('mousedown', (e) => {
       if (e.target.closest && e.target.closest('#zoomControls')) return;
       if (e.target.closest && e.target.closest('#identifyBtn')) return; // don't pan from the identify toggle
+      if (e.target.closest && e.target.closest('#notesBtn')) return;
       if (e.button !== 0) return; // only left mouse button pans; right-click drag is disabled
       e.preventDefault();
       isPanning = true; panMoved = false;
@@ -622,12 +688,17 @@
       const wasPanning = isPanning;
       if (isPanning) applyTransform(); // snap to final position on release
       isPanning = false;
-      fullMap.style.cursor = '';
+      fullMap.style.cursor = notesMode ? 'crosshair' : '';
       if (panTimer !== null) { clearTimeout(panTimer); panTimer = null; }
-      // Identify mode + click (small movement, not a real drag): make the clicked chunk
-      // the centre and store it as the startup centre for the next map open.
-      if (wasPanning && identifyMode && Math.hypot(e.clientX - panStartX, e.clientY - panStartY) < 10) {
-        centerOnChunkAt(e.clientX, e.clientY);
+      // Notes/identify mode + click (small movement, not a real drag): open notes or
+      // make the clicked chunk the map's centre and startup centre.
+      if (wasPanning && Math.hypot(e.clientX - panStartX, e.clientY - panStartY) < 10) {
+        if (notesMode) {
+          const rc = chunkAtClient(e.clientX, e.clientY);
+          if (rc) openNotesForChunk(rc.row, rc.col);
+        } else if (identifyMode) {
+          centerOnChunkAt(e.clientX, e.clientY);
+        }
       }
     });
 
@@ -1147,6 +1218,180 @@
       if (e.key === 'Escape') closeAlignPopup();
     });
 
+    // ===== Chunk notes =====
+    const NOTES_STORAGE_KEY = 'fairyspecial.notes.v1';
+    const notesBtn = document.getElementById('notesBtn');
+    const notesPopup = document.getElementById('notesPopup');
+    const notesPopupClose = document.getElementById('notesPopupClose');
+    const notesCancelBtn = document.getElementById('notesCancelBtn');
+    const notesSaveBtn = document.getElementById('notesSaveBtn');
+    const notesTextarea = document.getElementById('notesTextarea');
+    const notesChunkLabel = document.getElementById('notesChunkLabel');
+    const noteLayer = document.getElementById('noteLayer');
+    const chunkHover = document.getElementById('chunkHover');
+    let notesMode = false;
+    let notesTargetKey = null;
+    let hoverChunkKey = null;
+
+    function chunkAtClient(clientX, clientY) {
+      const gi = window._gridInfo;
+      if (!gi) return null;
+      const rect = fullMap.getBoundingClientRect();
+      const mx = (clientX - rect.left - currentTX) / currentScale;
+      const my = (clientY - rect.top - currentTY) / currentScale;
+      let r = -1, c = -1;
+      for (let i = 0; i < gi.rowTops.length; i++) {
+        if (my >= gi.rowTops[i] && my <= gi.rowTops[i] + gi.rowHeights[i]) { r = i; break; }
+      }
+      for (let j = 0; j < gi.colLefts.length; j++) {
+        if (mx >= gi.colLefts[j] && mx <= gi.colLefts[j] + gi.colWidths[j]) { c = j; break; }
+      }
+      return r >= 0 && c >= 0 ? { row: r, col: c } : null;
+    }
+
+    function loadChunkNotes() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '{}');
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+        const clean = {};
+        for (const [key, value] of Object.entries(raw)) {
+          if (/^\d+,\d+$/.test(key) && typeof value === 'string' && value.trim()) clean[key] = value;
+        }
+        return clean;
+      } catch (e) { return {}; }
+    }
+
+    function saveChunkNotes(notes) {
+      try {
+        if (Object.keys(notes).length) localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+        else localStorage.removeItem(NOTES_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function renderNoteBadges() {
+      if (!noteLayer) return;
+      const gi = window._gridInfo;
+      if (!gi || !manifest || !manifest.rows || !manifest.cols) { noteLayer.innerHTML = ''; return; }
+      const notes = loadChunkNotes();
+      let html = '';
+      for (const key of Object.keys(notes)) {
+        const [row, col] = key.split(',').map(Number);
+        if (!Number.isInteger(row) || !Number.isInteger(col)) continue;
+        if (row < 0 || col < 0 || row >= manifest.rows || col >= manifest.cols) continue;
+        const x = gi.colLefts[col], y = gi.rowTops[row], w = gi.colWidths[col], h = gi.rowHeights[row];
+        if (x === undefined || y === undefined) continue;
+        const bh = Math.max(18, Math.round(h * 0.176));
+        const bw = Math.max(15, Math.round(bh * 38 / 47));
+        const pad = Math.max(4, Math.round(Math.min(w, h) * 0.038));
+        html += '<div class="note-badge" style="left:' + Math.round(x + pad) + 'px;top:' + Math.round(y + h - bh - pad) + 'px;width:' + bw + 'px;height:' + bh + 'px;"><svg viewBox="0 0 38 47" aria-hidden="true"><use href="#noteIcon"></use></svg></div>';
+      }
+      noteLayer.innerHTML = html;
+    }
+
+    function hideChunkHover() {
+      hoverChunkKey = null;
+      if (chunkHover) chunkHover.style.display = 'none';
+    }
+
+    function updateNotesHover(e) {
+      if (!notesMode || isPanning) { hideChunkHover(); return; }
+      const target = e.target;
+      if (target && target.closest && target.closest('#zoomControls, #identifyBtn, #notesBtn, #undergroundPopup, #rankPopup, #alignPopup, #notesPopup')) {
+        hideChunkHover();
+        return;
+      }
+      const rc = chunkAtClient(e.clientX, e.clientY);
+      if (!rc) { hideChunkHover(); return; }
+      const key = rc.row + ',' + rc.col;
+      if (key === hoverChunkKey) return;
+      hoverChunkKey = key;
+      const gi = window._gridInfo;
+      chunkHover.style.display = 'block';
+      chunkHover.style.left = gi.colLefts[rc.col] + 'px';
+      chunkHover.style.top = gi.rowTops[rc.row] + 'px';
+      chunkHover.style.width = gi.colWidths[rc.col] + 'px';
+      chunkHover.style.height = gi.rowHeights[rc.row] + 'px';
+    }
+
+    function openNotesForChunk(row, col) {
+      notesTargetKey = row + ',' + col;
+      const notes = loadChunkNotes();
+      notesTextarea.value = notes[notesTargetKey] || '';
+      notesChunkLabel.textContent = 'Chunk ' + notesTargetKey + ' — one note per line. Clear the text and save to remove.';
+      notesPopup.style.display = 'flex';
+      notesPopup.setAttribute('aria-hidden', 'false');
+      hideChunkHover();
+      notesTextarea.focus();
+      const end = notesTextarea.value.length;
+      notesTextarea.setSelectionRange(end, end);
+    }
+
+    function closeNotesPopup() {
+      notesPopup.style.display = 'none';
+      notesPopup.setAttribute('aria-hidden', 'true');
+      notesTargetKey = null;
+      notesTextarea.blur();
+    }
+
+    function setNotesMode(on) {
+      notesMode = !!on;
+      notesBtn.classList.toggle('active', notesMode);
+      notesBtn.setAttribute('aria-pressed', notesMode ? 'true' : 'false');
+      fullMap.style.cursor = notesMode ? 'crosshair' : '';
+      if (!notesMode) hideChunkHover();
+    }
+
+    function positionNotesButton() {
+      const toolbar = document.getElementById('zoomControls');
+      const mapRect = fullMap.getBoundingClientRect();
+      if (!toolbar || !mapRect.width) return;
+      const tRect = toolbar.getBoundingClientRect();
+      const iRect = identifyBtn.getBoundingClientRect();
+      const w = notesBtn.offsetWidth || 39;
+      const h = notesBtn.offsetHeight || 47;
+      const originX = mapRect.left + fullMap.clientLeft;
+      const originY = mapRect.top + fullMap.clientTop;
+      let left = tRect.right - originX + 26;
+      let top = tRect.top - originY + (tRect.height - h) / 2;
+      const maxLeft = window.innerWidth - originX - w - 10;
+      const idLeft = iRect.left - originX;
+      const idTop = iRect.top - originY;
+      const overlapsIdentify = left < idLeft + iRect.width && left + w > idLeft && top < idTop + iRect.height && top + h > idTop;
+      if (left > maxLeft || overlapsIdentify) {
+        left = maxLeft;
+        top = tRect.bottom - originY + 8;
+      }
+      notesBtn.style.left = Math.round(left) + 'px';
+      notesBtn.style.top = Math.round(top) + 'px';
+    }
+    positionNotesButton();
+    window.addEventListener('resize', positionNotesButton);
+    notesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!notesMode && identifyMode) setIdentifyMode(false);
+      setNotesMode(!notesMode);
+    });
+    notesPopupClose.addEventListener('click', closeNotesPopup);
+    notesCancelBtn.addEventListener('click', closeNotesPopup);
+    notesPopup.addEventListener('click', (e) => { if (e.target === notesPopup) closeNotesPopup(); });
+    notesSaveBtn.addEventListener('click', () => {
+      if (!notesTargetKey) { closeNotesPopup(); return; }
+      const key = notesTargetKey;
+      const text = notesTextarea.value.replace(/\r\n?/g, '\n').trim();
+      const notes = loadChunkNotes();
+      if (text) notes[key] = text; else delete notes[key];
+      saveChunkNotes(notes);
+      closeNotesPopup();
+      renderNoteBadges();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (notesPopup.style.display === 'flex') { closeNotesPopup(); return; }
+      if (notesMode) setNotesMode(false);
+    });
+    window.addEventListener('mousemove', updateNotesHover);
+    window.addEventListener('blur', hideChunkHover);
+
     async function initMap() {
       try {
         const resp = await fetch('static/chunks/manifest.json');
@@ -1155,6 +1400,8 @@
 
       if (!stitched.complete) await new Promise(r => stitched.addEventListener('load', r));
       setupCanvas();
+      renderNoteBadges();
+      positionNotesButton();
       drawChunkIds();
 
       const rect = fullMap.getBoundingClientRect();
